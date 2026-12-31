@@ -1,4 +1,4 @@
-"""Unit tests for F.R.I.D.A.Y. schemas, coordinate mapping, and mocked agent loop."""
+"""Unit tests for F.R.I.D.A.Y schemas, coordinate mapping, and mocked agent loop."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from friday.agent import FridayAgent
 from friday.config import FridayConfig
 from friday.executor import DesktopExecutor, normalized_to_pixel
 from friday.models import ActionType, AgentAction
-from friday.screen import CapturedFrame
+from friday.screen import CapturedFrame, _draw_coordinate_grid
 from friday.voice import encode_pcm_to_wav, transcribe_audio
 
 
@@ -130,3 +130,13 @@ def test_config_token_and_rate_limit_defaults() -> None:
     assert cfg.max_requests_per_minute == 12
     assert cfg.capture_max_width == 1024
     assert cfg.capture_max_height == 576
+
+
+def test_coordinate_grid_overlay_preserves_size_and_mode() -> None:
+    from PIL import Image
+
+    img = Image.new("RGB", (640, 360), color=(20, 20, 20))
+    gridded = _draw_coordinate_grid(img)
+    assert gridded.size == (640, 360)
+    assert gridded.mode == "RGB"
+    assert gridded.tobytes() != img.tobytes()

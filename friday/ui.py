@@ -1,4 +1,4 @@
-"""PySide6 floating HUD interface for F.R.I.D.A.Y."""
+"""PySide6 floating HUD interface for F.R.I.D.A.Y"""
 
 from __future__ import annotations
 
@@ -69,7 +69,7 @@ class PointerRingOverlay(QWidget):
 
 
 class FridayHUD(QWidget):
-    """Floating always-on-top control HUD for the F.R.I.D.A.Y. desktop agent."""
+    """Floating always-on-top control HUD for the F.R.I.D.A.Y desktop agent."""
 
     def __init__(self, config: Optional[FridayConfig] = None) -> None:
         super().__init__()
@@ -93,7 +93,7 @@ class FridayHUD(QWidget):
         self._position_bottom_right()
 
     def _setup_ui(self) -> None:
-        self.setWindowTitle("F.R.I.D.A.Y.")
+        self.setWindowTitle("F.R.I.D.A.Y")
         self.setWindowFlags(
             Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowStaysOnTopHint
         )
@@ -186,7 +186,7 @@ class FridayHUD(QWidget):
 
         # Header bar
         header = QHBoxLayout()
-        title = QLabel("F.R.I.D.A.Y.")
+        title = QLabel("F.R.I.D.A.Y")
         title.setObjectName("TitleLabel")
         self.step_badge = QLabel("Idle")
         self.step_badge.setObjectName("StepBadge")
@@ -212,24 +212,19 @@ class FridayHUD(QWidget):
         settings_layout.setContentsMargins(0, 2, 0, 2)
         settings_layout.setSpacing(6)
 
-        self.api_key_input = QLineEdit(self.config.api_key)
-        self.api_key_input.setPlaceholderText("GEMINI_API_KEY")
-        self.api_key_input.setEchoMode(QLineEdit.EchoMode.Password)
-
         self.model_combo = QComboBox()
         self.model_combo.setEditable(True)
         self.model_combo.addItems(["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-3.5-pro"])
         self.model_combo.setCurrentText(self.config.model)
 
-        settings_layout.addWidget(self.api_key_input)
         settings_layout.addWidget(self.model_combo)
-        self.settings_panel.setVisible(not bool(self.config.api_key))
+        self.settings_panel.setVisible(False)
         layout.addWidget(self.settings_panel)
 
         # Prompt + controls row
         prompt_row = QHBoxLayout()
         self.prompt_input = QLineEdit()
-        self.prompt_input.setPlaceholderText("Tell F.R.I.D.A.Y. what to do on your screen...")
+        self.prompt_input.setPlaceholderText("Tell F.R.I.D.A.Y what to do on your screen...")
         self.prompt_input.returnPressed.connect(self._start_task)
 
         self.run_btn = QPushButton("Run")
@@ -317,7 +312,7 @@ class FridayHUD(QWidget):
         self.mic_btn.setEnabled(False)
         self.step_badge.setText("Transcribing...")
 
-        api_key = self.api_key_input.text().strip() or self.config.api_key
+        api_key = self.config.api_key
         model = self.model_combo.currentText().strip() or self.config.model
 
         def _worker() -> None:
@@ -350,7 +345,6 @@ class FridayHUD(QWidget):
         if not goal:
             return
 
-        self.config.api_key = self.api_key_input.text().strip()
         self.config.model = self.model_combo.currentText().strip() or "gemini-3.5-flash-lite"
 
         self.log_box.clear()

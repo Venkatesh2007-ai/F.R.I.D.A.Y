@@ -1,4 +1,4 @@
-"""Application configuration for F.R.I.D.A.Y."""
+"""Application configuration for F.R.I.D.A.Y"""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ load_dotenv()
 
 @dataclass
 class FridayConfig:
-    """Runtime configuration for the F.R.I.D.A.Y. desktop agent."""
+    """Runtime configuration for the F.R.I.D.A.Y desktop agent."""
 
     api_key: str = field(default_factory=lambda: os.getenv("GEMINI_API_KEY", ""))
     model: str = field(
@@ -24,5 +24,5 @@ class FridayConfig:
     max_requests_per_minute: int = 12
     capture_max_width: int = 1024
     capture_max_height: int = 576
-    jpeg_quality: int = 70
+    jpeg_quality: int = 85
     action_pause_seconds: float = 0.08

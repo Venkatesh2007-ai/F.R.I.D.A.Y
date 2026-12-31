@@ -1,4 +1,4 @@
-"""Structured action schemas for the F.R.I.D.A.Y. computer-use agent."""
+"""Structured action schemas for the F.R.I.D.A.Y computer-use agent."""
 
 from __future__ import annotations
 

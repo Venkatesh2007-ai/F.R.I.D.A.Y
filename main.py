@@ -1,4 +1,4 @@
-"""Entry point for the F.R.I.D.A.Y. desktop agent."""
+"""Entry point for the F.R.I.D.A.Y desktop agent."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from friday.ui import FridayHUD
 
 
 def main() -> int:
-    """Launch the F.R.I.D.A.Y. floating HUD."""
+    """Launch the F.R.I.D.A.Y floating HUD."""
     app = QApplication(sys.argv)
     hud = FridayHUD(FridayConfig())
     hud.show()

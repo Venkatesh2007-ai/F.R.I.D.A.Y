@@ -1,4 +1,4 @@
-"""Gemini vision-action loop for the F.R.I.D.A.Y. desktop agent."""
+"""Gemini vision-action loop for the F.R.I.D.A.Y desktop agent."""
 
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ from typing import Callable, Deque, List, Optional
 
 from google import genai
 from google.genai import types
+import pyautogui
 import pygetwindow as gw
 
 from friday.config import FridayConfig
@@ -16,24 +17,26 @@ from friday.executor import DesktopExecutor
 from friday.models import ActionType, AgentAction
 from friday.screen import CapturedFrame, capture_screen
 
-SYSTEM_PROMPT = """You are F.R.I.D.A.Y., a fast and precise desktop computer-use agent.
+SYSTEM_PROMPT = """You are F.R.I.D.A.Y, a fast and precise desktop computer-use agent.
 You receive a screenshot of the user's desktop, the user's goal, and a brief log of recent actions.
 Your job is to output the SINGLE next action to progress toward the user's goal.
 
 Coordinate system:
 - All x and y coordinates are normalized integers from 0 to 1000.
 - (0, 0) is the top-left corner of the screen; (1000, 1000) is the bottom-right corner.
-- Aim for the center of buttons, links, and input fields.
+- A faint cyan coordinate grid is drawn on the screenshot every 100 units (100..900) with labels along the top and left edges. Use these gridlines to pinpoint exact (x, y) coordinates.
+- Always aim for the exact visual center of buttons, links, icons, and input fields.
 
 Rules:
-1. Take one clear action per step.
-2. ALWAYS reuse already-open or minimized apps! Check the 'Open windows' list and the taskbar first. If the target app (e.g., Chrome, Notepad) is already open, use 'focus_window' with its title (e.g., text='Chrome') or click its taskbar icon instead of launching a new instance from the Start menu.
+1. Take one clear, precise action per step.
+2. ALWAYS reuse already-open or minimized apps! Check 'Active window', 'Open windows', and the taskbar first. If the target app (e.g., Chrome, Notepad) is already open, use 'focus_window' with its title (e.g., text='Chrome') or click its taskbar icon instead of launching a new instance.
 3. Continue working in the existing window/tab unless the user explicitly asks to open a new tab or new window.
-4. Before typing into an input field, make sure it is focused (click it first if unsure).
-5. Use 'hotkey' for shortcuts like ['ctrl', 'l'] or ['alt', 'tab'] or ['win'].
-6. If a page or app is still loading, use 'wait' for 1-2 seconds.
-7. When the goal is clearly achieved on screen, return action 'done' with a concise summary.
-8. If the task is impossible or blocked by login/CAPTCHA/missing permissions, return action 'fail' with a clear explanation.
+4. Before typing into an input field, verify it has focus (click its center first if unsure).
+5. Verify the result of your previous action in the current screenshot. If a click missed or had no effect, adjust your (x, y) coordinates or use a keyboard shortcut ('hotkey' / 'press_key') instead of repeating the exact same missed coordinates.
+6. Use 'hotkey' for reliable shortcuts like ['ctrl', 'l'], ['ctrl', 'a'], ['alt', 'tab'], or ['win'].
+7. If a page or app is still loading, use 'wait' for 1-2 seconds.
+8. When the goal is clearly achieved on screen, return action 'done' with a concise summary.
+9. If the task is impossible or blocked by login/CAPTCHA/missing permissions, return action 'fail' with a clear explanation.
 """
 
 
@@ -116,15 +119,19 @@ class FridayAgent:
                     jpeg_quality=self.config.jpeg_quality,
                 )
 
-                history_text = "\n".join(history[-5:]) if history else "None yet."
+                history_text = "\n".join(history[-8:]) if history else "None yet."
                 open_windows = self._list_open_windows()
                 windows_text = ", ".join(open_windows) if open_windows else "Unknown"
+                active_window = self._get_active_window_title()
+                cursor_norm = self._get_normalized_cursor(frame.original_size)
                 prompt = (
                     f"Goal: {goal}\n"
                     f"Step: {step}/{self.config.max_steps}\n"
+                    f"Screen: {frame.original_size[0]}x{frame.original_size[1]} | Cursor: {cursor_norm}\n"
+                    f"Active window: {active_window}\n"
                     f"Open windows: {windows_text}\n"
                     f"Recent actions:\n{history_text}\n\n"
-                    "Inspect the attached screenshot and choose the next action."
+                    "Inspect the attached screenshot (with 100-unit coordinate grid) and choose the next action."
                 )
 
                 if not self._wait_for_rate_limit(request_times, log):
@@ -155,7 +162,14 @@ class FridayAgent:
 
                 result_text = self.executor.execute(action, on_pointer=on_pointer)
                 log(f"[{step}] -> {result_text}")
-                history.append(f"Step {step}: {action.action.value} -> {result_text}")
+                coord_info = (
+                    f"({action.x}, {action.y})"
+                    if action.x is not None and action.y is not None
+                    else ""
+                )
+                history.append(
+                    f"Step {step}: {action.action.value}{coord_info} -> {result_text}"
+                )
 
                 if action.action == ActionType.DONE:
                     if on_finished:
@@ -228,7 +242,7 @@ class FridayAgent:
                         system_instruction=SYSTEM_PROMPT,
                         response_mime_type="application/json",
                         response_schema=AgentAction,
-                        temperature=0.2,
+                        temperature=0.0,
                     ),
                 )
             except Exception as exc:  # noqa: BLE001
@@ -243,13 +257,38 @@ class FridayAgent:
         return None
 
     @staticmethod
+    def _get_active_window_title() -> str:
+        """Return the currently focused window title, or 'Unknown'."""
+        try:
+            win = gw.getActiveWindow()
+            if win and win.title and win.title.strip():
+                return win.title.strip()
+        except Exception:  # noqa: BLE001
+            pass
+        return "Unknown"
+
+    @staticmethod
+    def _get_normalized_cursor(screen_size: tuple[int, int]) -> str:
+        """Return the current mouse cursor in normalized [0..1000] coordinates."""
+        try:
+            width, height = screen_size
+            if width <= 1 or height <= 1:
+                return "Unknown"
+            pos = pyautogui.position()
+            nx = max(0, min(1000, int(round((pos.x / (width - 1)) * 1000))))
+            ny = max(0, min(1000, int(round((pos.y / (height - 1)) * 1000))))
+            return f"({nx}, {ny})"
+        except Exception:  # noqa: BLE001
+            return "Unknown"
+
+    @staticmethod
     def _list_open_windows() -> List[str]:
-        """Return up to 12 non-empty open window titles, excluding the F.R.I.D.A.Y. HUD."""
+        """Return up to 12 non-empty open window titles, excluding the F.R.I.D.A.Y HUD."""
         try:
             titles = [
                 t.strip()
                 for t in gw.getAllTitles()
-                if t and t.strip() and t.strip().lower() not in {"f.r.i.d.a.y.", "jarvis"}
+                if t and t.strip() and t.strip().lower() not in {"f.r.i.d.a.y", "f.r.i.d.a.y.", "jarvis"}
             ]
             # Preserve order while deduplicating.
             return list(dict.fromkeys(titles))[:12]

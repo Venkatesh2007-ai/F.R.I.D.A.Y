@@ -1,4 +1,4 @@
-# F.R.I.D.A.Y. (Desktop Computer-Use Agent)
+# F.R.I.D.A.Y (Desktop Computer-Use Agent)
 
 A lightweight, real-time desktop computer-use agent built with **PySide6-Essentials**, **mss**, **pyautogui**, **sounddevice**, and the **Google Gemini API (`google-genai`)**.
 
@@ -51,7 +51,6 @@ Jarvis/
    GEMINI_API_KEY=your_gemini_api_key_here
    FRIDAY_MODEL=gemini-3.5-flash-lite
    ```
-   *(Alternatively, you can launch the app and enter your API key directly in the HUD's **Settings** panel.)*
 
 ## How to Run
 ### Option 1: Double-click launcher (easiest)
@@ -70,8 +69,8 @@ python main.py
 ```
 
 ### Using the Floating HUD
-1. **Configure API Key** (first time only):
-   - Either add `GEMINI_API_KEY` in `.env`, or click **Settings** in the HUD, paste your key, and pick a model (`gemini-3.5-flash-lite`, `gemini-3.5-flash`, or `gemini-3.5-pro`).
+1. **Configure API Key & Model**:
+   - Add `GEMINI_API_KEY` in `.env` before launching, and optionally click **Settings** in the HUD to pick a model (`gemini-3.5-flash-lite`, `gemini-3.5-flash`, or `gemini-3.5-pro`).
 2. **Give a Command**:
    - **Text mode**: Type a goal in the prompt bar and press `Enter` or click **Run**.
    - **Voice mode**: Click **Mic** (badge shows `Listening...`), speak your command, then click **Stop Mic** to transcribe and run it automatically.

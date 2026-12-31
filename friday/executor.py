@@ -56,14 +56,17 @@ class DesktopExecutor:
                 on_pointer(px, py)
 
             if kind == ActionType.MOVE:
-                pyautogui.moveTo(px, py, duration=0.15)
+                pyautogui.moveTo(px, py, duration=0.12)
                 return f"Moved cursor to ({px}, {py})"
             if kind == ActionType.CLICK:
+                pyautogui.moveTo(px, py, duration=0.06)
                 pyautogui.click(px, py)
                 return f"Clicked at ({px}, {py})"
             if kind == ActionType.DOUBLE_CLICK:
+                pyautogui.moveTo(px, py, duration=0.06)
                 pyautogui.doubleClick(px, py)
                 return f"Double-clicked at ({px}, {py})"
+            pyautogui.moveTo(px, py, duration=0.06)
             pyautogui.rightClick(px, py)
             return f"Right-clicked at ({px}, {py})"
 
@@ -109,7 +112,15 @@ class DesktopExecutor:
             ]
             if not matches:
                 raise ValueError(f"No open window matching {action.text!r} found.")
-            win = matches[0]
+            visible_matches = [
+                w
+                for w in matches
+                if isinstance(getattr(w, "width", None), int)
+                and w.width > 0
+                and isinstance(getattr(w, "height", None), int)
+                and w.height > 0
+            ]
+            win = visible_matches[0] if visible_matches else matches[0]
             if win.isMinimized:
                 win.restore()
             try:
